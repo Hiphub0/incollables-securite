@@ -10,873 +10,928 @@
         body {
             font-family: 'Inter', sans-serif;
             min-height: 100dvh;
-            padding-top: env(safe-area-inset-top);
-            padding-bottom: env(safe-area-inset-bottom);
             touch-action: manipulation;
             -webkit-tap-highlight-color: transparent;
         }
-        input, select, textarea {
-            font-size: 16px !important;
+        input, select, textarea { font-size: 16px !important; }
+        .hazard-bar {
+            background: repeating-linear-gradient(-45deg, #facc15, #facc15 10px, #0f172a 10px, #0f172a 20px);
         }
-        .hazard-stripe {
-            background: repeating-linear-gradient(
-                -45deg,
-                #facc15,
-                #facc15 12px,
-                #0f172a 12px,
-                #0f172a 24px
-            );
-        }
-        @keyframes popIn {
-            0% { transform: scale(0.95); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .pop-in {
-            animation: popIn 0.25s ease-out forwards;
-        }
-        @keyframes diceShake {
+        @keyframes diceSpin {
             0%, 100% { transform: rotate(0deg) scale(1); }
-            25% { transform: rotate(-15deg) scale(1.1); }
-            50% { transform: rotate(15deg) scale(1.1); }
-            75% { transform: rotate(-10deg) scale(1.05); }
+            25% { transform: rotate(-18deg) scale(1.12); }
+            75% { transform: rotate(18deg) scale(1.12); }
         }
-        .dice-rolling {
-            animation: diceShake 0.45s ease-in-out infinite;
-        }
-        @keyframes confettiFall {
-            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
-            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
-        }
-        .confetti-piece {
-            position: fixed;
-            top: 0;
-            width: 10px;
-            height: 14px;
-            z-index: 9999;
-            pointer-events: none;
-            animation: confettiFall 3s linear forwards;
-        }
+        .dice-anim { animation: diceSpin 0.45s ease-in-out infinite; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 flex flex-col selection:bg-yellow-400 selection:text-slate-950">
+<body class="bg-slate-950 text-slate-100 flex flex-col">
 
-    <!-- Bande de signalisation chantier -->
-    <div class="hazard-stripe h-2 w-full shrink-0"></div>
+    <div class="hazard-bar h-2 w-full shrink-0"></div>
 
-    <!-- En-tête global -->
-    <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+    <!-- EN-TÊTE -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-yellow-400 text-slate-950 flex items-center justify-center text-xl font-black shadow-md">
-                    🦺
-                </div>
+                <div class="w-9 h-9 rounded-xl bg-yellow-400 text-slate-950 flex items-center justify-center text-lg font-black">🦺</div>
                 <div>
-                    <h1 class="text-sm sm:text-lg font-black tracking-tight text-white leading-none">
+                    <div class="text-sm sm:text-base font-black text-white leading-none">
                         LES INCOLLABLES <span class="text-yellow-400">SÉCURITÉ</span>
-                    </h1>
-                    <p id="connection-status-badge" class="text-[11px] text-slate-400 font-semibold mt-0.5">
-                        Connexion au cloud...
-                    </p>
+                    </div>
+                    <div id="sync-badge" class="text-[11px] font-bold text-emerald-400 mt-0.5">🟢 Prêt à jouer</div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button type="button" id="btn-header-rules" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-bold text-xs transition-all active:scale-95">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" onclick="UI.openRules()" class="min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs">
                     📖 Règles
                 </button>
-                <button type="button" id="btn-header-standalone-admin" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-yellow-300 font-bold text-xs transition-all active:scale-95">
+                <button type="button" onclick="UI.openQuestionBank()" class="min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-yellow-300 font-bold text-xs">
                     🛠️ Questions
                 </button>
-                <button type="button" id="btn-header-home" class="hidden min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs transition-all active:scale-95">
+                <button type="button" id="nav-home-btn" onclick="UI.goHome()" class="hidden min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">
                     🏠 Accueil
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Zone de notifications Toast -->
-    <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <!-- BANDEAU MESSAGE -->
+    <div id="banner-msg" class="hidden max-w-xl mx-auto mt-3 px-4 py-2.5 rounded-2xl bg-yellow-400 text-slate-950 font-black text-xs sm:text-sm text-center shadow-lg"></div>
 
-    <!-- ==================== ÉCRAN 1 : ACCUEIL SIMPLIFIÉ (TÉLÉPHONE & ORDINATEUR) ==================== -->
-    <main id="screen-lobby" class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-8 flex flex-col justify-center">
-        <div class="text-center mb-5 sm:mb-7">
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/30 text-yellow-300 text-xs font-extrabold uppercase tracking-wider mb-2">
-                📱 Mobile & 💻 Ordinateur • Plateau 24 Cases
-            </span>
-            <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
-                Prêt à jouer ?
-            </h2>
-            <p class="text-slate-400 text-xs sm:text-sm max-w-md mx-auto mt-1">
-                Choisissez votre rôle en un clic pour démarrer.
-            </p>
+    <!-- ==================== 1. ÉCRAN ACCUEIL ==================== -->
+    <main id="view-home" class="flex-1 max-w-xl w-full mx-auto px-4 py-6 flex flex-col justify-center space-y-5">
+        <div class="text-center space-y-1">
+            <h1 class="text-2xl sm:text-3xl font-black text-white">Choisissez votre rôle</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Simple et rapide sur téléphone comme sur ordinateur.</p>
         </div>
 
-        <!-- Sélecteur de rôle rapide en 2 gros boutons -->
-        <div class="grid grid-cols-2 gap-3 mb-5 max-w-xl mx-auto w-full">
-            <button type="button" id="btn-role-tab-player" class="min-h-[58px] px-3 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-emerald-500/20 flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all active:scale-95">
-                <span class="text-xl">🎲</span>
-                <span>Je suis Joueur</span>
+        <!-- Boutons de sélection de rôle -->
+        <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="tab-btn-player" onclick="UI.selectHomeRole('player')" class="min-h-[58px] rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2">
+                <span>🎲</span><span>Joueur</span>
             </button>
-            <button type="button" id="btn-role-tab-narrator" class="min-h-[58px] px-3 py-3 rounded-2xl bg-slate-900 border-2 border-slate-700 hover:border-yellow-400 text-slate-200 font-black text-sm sm:text-base flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all active:scale-95">
-                <span class="text-xl">🎙️</span>
-                <span>Narrateur / Admin</span>
+            <button type="button" id="tab-btn-narrator" onclick="UI.selectHomeRole('narrator')" class="min-h-[58px] rounded-2xl bg-slate-900 border-2 border-slate-700 text-slate-200 font-black text-sm sm:text-base flex items-center justify-center gap-2">
+                <span>🎙️</span><span>Narrateur</span>
             </button>
         </div>
 
-        <div class="max-w-xl mx-auto w-full">
-            <!-- CARTE JOUEUR ULTRA-SIMPLE -->
-            <section id="lobby-card-player" class="bg-slate-900 border-2 border-emerald-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
-                <div class="flex items-center justify-between gap-2">
-                    <div>
-                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Accès rapide Joueur</span>
-                        <h3 class="text-lg sm:text-xl font-black text-white">Rejoindre le plateau</h3>
-                    </div>
-                    <span class="px-3 py-1 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-xs font-black">
-                        Code : 0000
-                    </span>
-                </div>
+        <!-- BLOC JOUEUR (Code 0000) -->
+        <section id="home-box-player" class="bg-slate-900 border-2 border-emerald-500/40 rounded-3xl p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-white">Rejoindre la partie</h2>
+                <span class="px-3 py-1 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-xs font-black">Code : 0000</span>
+            </div>
 
-                <div class="space-y-3">
-                    <div class="flex gap-2">
-                        <input type="text" id="player-room-code-input" value="0000" maxlength="4" inputmode="numeric" placeholder="0000" class="w-28 sm:w-32 min-h-[54px] bg-slate-950 border border-slate-700 rounded-2xl px-3 text-center text-xl font-black tracking-[0.2em] text-emerald-400 focus:outline-none focus:border-emerald-400">
-                        <button type="button" id="btn-player-lookup-room" class="flex-1 min-h-[54px] px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition-all active:scale-95">
-                            🚀 Voir les pions disponibles
-                        </button>
-                    </div>
+            <div class="flex gap-2">
+                <input type="text" id="input-player-code" value="0000" maxlength="4" inputmode="numeric" class="w-28 min-h-[54px] bg-slate-950 border border-slate-700 rounded-2xl text-center text-xl font-black tracking-widest text-emerald-400">
+                <button type="button" onclick="Game.findPlayersList()" class="flex-1 min-h-[54px] px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm sm:text-base">
+                    🚀 Choisir mon pion
+                </button>
+            </div>
 
-                    <!-- Sélection directe du pion joueur -->
-                    <div id="player-select-profile-box" class="hidden pt-3 border-t border-slate-800 space-y-2.5 pop-in">
-                        <label class="block text-xs font-bold uppercase text-emerald-400">Touchez votre pion pour entrer :</label>
-                        <div id="player-profiles-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-                    </div>
-                </div>
-            </section>
+            <div id="player-pick-area" class="hidden pt-3 border-t border-slate-800 space-y-2">
+                <p class="text-xs font-extrabold uppercase text-emerald-400">Touchez votre nom :</p>
+                <div id="player-pick-buttons" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+        </section>
 
-            <!-- CARTE NARRATEUR / ADMIN -->
-            <section id="lobby-card-narrator" class="hidden bg-slate-900 border-2 border-yellow-400/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-yellow-400">Espace Animateur • Code 1111</span>
-                        <h3 class="text-lg sm:text-xl font-black text-white">Créer ou gérer la partie</h3>
-                    </div>
-                    <button type="button" id="btn-open-standalone-admin" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-yellow-300 font-bold text-xs transition-all active:scale-95">
-                        ✏️ Questions (<span id="lobby-questions-count">17</span>)
+        <!-- BLOC NARRATEUR (Code 1111) -->
+        <section id="home-box-narrator" class="hidden bg-slate-900 border-2 border-yellow-400/40 rounded-3xl p-5 space-y-5 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-white">Régie Narrateur / Admin</h2>
+                <span class="px-3 py-1 rounded-xl bg-sky-950 border border-sky-500/40 text-sky-300 text-xs font-black">Code : 1111</span>
+            </div>
+
+            <!-- Créer la partie -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <p class="text-xs font-extrabold uppercase text-yellow-400">1. Créer une nouvelle partie</p>
+                <div id="setup-players-list" class="space-y-2"></div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="UI.addSetupPlayer()" class="min-h-[46px] px-3 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs">
+                        ➕ Joueur
+                    </button>
+                    <button type="button" onclick="Game.createGame()" class="flex-1 min-h-[48px] px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm">
+                        🚀 Lancer la partie
                     </button>
                 </div>
+            </div>
 
-                <!-- Option 1 : Créer un nouveau salon -->
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-sm font-black text-white">1. Nouvelle partie (2 à 6 joueurs)</h4>
-                    </div>
-
-                    <div id="draft-players-container" class="space-y-2"></div>
-
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <button type="button" id="btn-add-draft-player" class="min-h-[46px] px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-all">
-                            ➕ Ajouter un joueur
-                        </button>
-                        <button type="button" id="btn-create-room" class="flex-1 min-h-[48px] px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm shadow-lg shadow-yellow-500/20 transition-all active:scale-95">
-                            🚀 Lancer la partie
-                        </button>
-                    </div>
+            <!-- Rejoindre en Co-Narrateur -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2">
+                <p class="text-xs font-extrabold uppercase text-sky-400">2. Ouvrir la partie en cours (Code 1111)</p>
+                <div class="flex gap-2">
+                    <input type="text" id="input-narrator-code" value="1111" maxlength="4" inputmode="numeric" class="w-28 min-h-[48px] bg-slate-900 border border-slate-700 rounded-xl text-center text-lg font-black tracking-widest text-sky-400">
+                    <button type="button" onclick="Game.joinAsNarrator()" class="flex-1 min-h-[48px] px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm">
+                        🎙️ Ouvrir la Régie
+                    </button>
                 </div>
-
-                <!-- Option 2 : Rejoindre en Co-Narrateur -->
-                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
-                    <h4 class="text-sm font-black text-white mb-2">2. Rejoindre une partie en cours (Code 1111)</h4>
-                    <div class="flex gap-2">
-                        <input type="text" id="narrator-join-code-input" value="1111" maxlength="4" inputmode="numeric" placeholder="1111" class="w-28 min-h-[48px] bg-slate-900 border border-slate-700 rounded-xl px-3 text-center text-lg font-black tracking-[0.2em] text-sky-400 focus:outline-none focus:border-sky-400">
-                        <button type="button" id="btn-join-co-narrator" class="flex-1 min-h-[48px] px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm transition-all active:scale-95">
-                            🎙️ Ouvrir la Régie Live
-                        </button>
-                    </div>
-                </div>
-            </section>
-        </div>
+            </div>
+        </section>
     </main>
 
-    <!-- ==================== ÉCRAN 2 : MODE JOUEUR (RESPONSIVE MOBILE & DESKTOP) ==================== -->
-    <main id="screen-player" class="hidden flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 pb-24 sm:pb-6">
-        <!-- Bandeau statut joueur -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg mb-4">
+    <!-- ==================== 2. ÉCRAN JOUEUR ==================== -->
+    <main id="view-player" class="hidden flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+        <!-- Carte identité du joueur -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div id="player-hud-avatar" class="w-11 h-11 rounded-2xl flex items-center justify-center text-2xl font-black text-slate-950 shadow-md">
-                    🪖
-                </div>
+                <div id="p-avatar" class="w-11 h-11 rounded-2xl bg-yellow-400 text-slate-950 flex items-center justify-center text-2xl font-black">🪖</div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h2 id="player-hud-name" class="text-base sm:text-lg font-black text-white">Joueur</h2>
-                        <span id="player-hud-pos" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-800 text-yellow-300 border border-slate-700">
-                            Case 0 / 24
-                        </span>
+                        <span id="p-name" class="font-black text-white text-base">Joueur</span>
+                        <span id="p-case" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-yellow-300 text-xs font-black">Case 0 / 24</span>
                     </div>
-                    <p id="player-hud-turn-status" class="text-xs text-slate-400 mt-0.5">En attente du tour...</p>
+                    <p id="p-turn-label" class="text-xs text-slate-400 mt-0.5">En attente...</p>
                 </div>
             </div>
-
-            <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-xs font-black">
-                    Code : 0000
-                </span>
-            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-xs font-black">Code 0000</span>
         </div>
 
-        <!-- Disposition côte à côte sur ordinateur (lg:grid-cols-12) et empilée sur mobile -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <!-- Colonne Action (Dé & Question) -->
-            <section id="player-action-card" class="lg:col-span-5 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl lg:sticky lg:top-20">
-                <!-- État A : Tour du joueur -> Lancer le dé -->
-                <div id="player-dice-zone" class="hidden flex flex-col items-center text-center gap-4 py-2">
-                    <div>
-                        <span class="inline-block px-3 py-1 rounded-full bg-yellow-400 text-slate-950 text-xs font-black uppercase mb-1.5">
-                            🔥 C'est votre tour !
-                        </span>
-                        <h3 class="text-lg sm:text-xl font-black text-white">Lancez le dé</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Répondez ensuite à la question pour avancer de +1 ou +2 cases.</p>
-                    </div>
-
-                    <div id="player-dice-box" class="w-20 h-20 rounded-3xl bg-slate-950 border-2 border-yellow-400/60 flex items-center justify-center text-4xl font-black text-yellow-300 shadow-inner">
-                        🎲
-                    </div>
-
-                    <button type="button" id="btn-player-roll-dice" class="w-full min-h-[56px] px-6 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-base shadow-lg shadow-yellow-500/20 transition-all active:scale-95">
-                        🎲 Lancer mon dé
+            <!-- Zone d'action (Dé & Question) -->
+            <section class="lg:col-span-5 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
+                <!-- Sous-zone A : Lancer le dé -->
+                <div id="p-zone-dice" class="hidden text-center space-y-4 py-2">
+                    <span class="inline-block px-3 py-1 rounded-full bg-yellow-400 text-slate-950 text-xs font-black uppercase">🔥 C'est ton tour !</span>
+                    <h2 class="text-xl font-black text-white">Lance ton dé</h2>
+                    <div id="p-dice-display" class="w-20 h-20 mx-auto rounded-3xl bg-slate-950 border-2 border-yellow-400 flex items-center justify-center text-4xl font-black text-yellow-300">🎲</div>
+                    <button type="button" onclick="Game.rollDice()" class="w-full min-h-[56px] rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-base shadow-lg">
+                        🎲 Lancer le dé
                     </button>
                 </div>
 
-                <!-- État B : Question active envoyée par le Narrateur -->
-                <div id="player-question-zone" class="hidden space-y-4 pop-in">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span id="pq-category" class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-extrabold">
-                                Catégorie
-                            </span>
-                            <span id="pq-points" class="px-3 py-1 rounded-full bg-yellow-400/20 border border-yellow-400/40 text-yellow-300 text-xs font-extrabold">
-                                +1 case
-                            </span>
-                        </div>
-                        <span id="pq-target-player" class="text-xs font-bold text-slate-400">Question pour : ...</span>
+                <!-- Sous-zone B : Question en cours -->
+                <div id="p-zone-question" class="hidden space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="pq-cat" class="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-extrabold">Sécurité</span>
+                        <span id="pq-pts" class="px-2.5 py-1 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-extrabold">+1 case</span>
                     </div>
-
-                    <h3 id="pq-text" class="text-base sm:text-lg font-black text-white leading-snug">
-                        Intitulé de la question...
-                    </h3>
-
-                    <!-- Grille des propositions -->
-                    <div id="pq-options-grid" class="grid grid-cols-1 gap-2.5"></div>
-
-                    <!-- Retour immédiat après réponse -->
-                    <div id="pq-feedback-box" class="hidden rounded-2xl p-4 border">
-                        <p id="pq-feedback-title" class="font-black text-base"></p>
-                        <p id="pq-feedback-explanation" class="text-xs sm:text-sm mt-1 opacity-90"></p>
-                    </div>
+                    <h3 id="pq-title" class="text-base font-black text-white leading-snug"></h3>
+                    <div id="pq-choices" class="space-y-2"></div>
+                    <div id="pq-result" class="hidden p-3.5 rounded-2xl border text-xs sm:text-sm"></div>
                 </div>
 
-                <!-- État C : En attente d'un autre joueur ou du narrateur -->
-                <div id="player-waiting-zone" class="text-center py-6 space-y-2">
+                <!-- Sous-zone C : Attente -->
+                <div id="p-zone-wait" class="text-center py-6 space-y-2">
                     <div class="text-3xl">⏳</div>
-                    <p id="player-waiting-text" class="text-sm sm:text-base font-bold text-slate-300">
-                        En attente de l'action du narrateur...
-                    </p>
-                    <p id="player-last-dice-info" class="text-xs text-yellow-400 font-bold mt-1 hidden"></p>
+                    <p id="p-wait-text" class="text-sm font-bold text-slate-300">En attente du narrateur...</p>
+                    <p id="p-dice-note" class="hidden text-xs font-black text-yellow-400"></p>
                 </div>
             </section>
 
-            <!-- Colonne Plateau de 24 cases épuré -->
-            <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-3 sm:p-5 shadow-xl">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
-                        <span>🗺️ Plateau Prévention (24 Cases)</span>
-                    </h3>
-                    <div id="player-board-legend" class="flex flex-wrap gap-1.5"></div>
+            <!-- Plateau 24 cases -->
+            <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-3.5 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-black text-white">🗺️ Plateau Prévention (24 Cases)</h2>
+                    <div id="board-legend" class="flex flex-wrap gap-1.5"></div>
                 </div>
-
-                <div id="player-board-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-2.5"></div>
+                <div id="board-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
             </section>
         </div>
     </main>
 
-    <!-- ==================== ÉCRAN 3 : MODE NARRATEUR / ADMIN ==================== -->
-    <main id="screen-narrator" class="hidden flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 pb-24 sm:pb-6 space-y-4">
-        <!-- En-tête de régie -->
-        <div id="narrator-live-header" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
-            <div>
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-yellow-400">Régie Animateur en Direct</span>
-                <div class="flex flex-wrap items-center gap-2 mt-1">
-                    <span class="px-2.5 py-1 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-xs font-black">
-                        🎲 Code Joueur : 0000
-                    </span>
-                    <span class="px-2.5 py-1 rounded-xl bg-sky-950 border border-sky-500/40 text-sky-300 text-xs font-black">
-                        🔐 Code Narrateur : 1111
-                    </span>
-                </div>
-            </div>
-
+    <!-- ==================== 3. ÉCRAN NARRATEUR / ADMIN ==================== -->
+    <main id="view-narrator" class="hidden flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+        <!-- En-tête régie -->
+        <div id="narrator-top-bar" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btn-reset-room-positions" class="min-h-[42px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-all">
-                    🔄 Remettre à 0
-                </button>
-                <button type="button" id="btn-leave-room-narrator" class="min-h-[42px] px-3 py-1.5 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-800/60 font-bold text-xs transition-all">
-                    🚪 Quitter
-                </button>
+                <span class="px-2.5 py-1 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-xs font-black">🎲 Joueurs : 0000</span>
+                <span class="px-2.5 py-1 rounded-xl bg-sky-950 border border-sky-500/40 text-sky-300 text-xs font-black">🔐 Narrateur : 1111</span>
             </div>
-        </div>
-
-        <!-- Bandeau mode édition autonome (sans partie en cours) -->
-        <div id="narrator-standalone-banner" class="hidden bg-yellow-400/10 border border-yellow-400/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h2 class="text-base sm:text-lg font-black text-yellow-300">🛠️ Éditeur de Questions & Sauvegarde Cloud</h2>
-                <p class="text-xs text-slate-300">Vos ajouts et modifications sont automatiquement sauvegardés.</p>
-            </div>
-            <button type="button" id="btn-launch-room-from-admin" class="min-h-[46px] px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition-all active:scale-95">
-                🚀 Lancer une partie avec ces questions
+            <button type="button" onclick="Game.resetPositions()" class="min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">
+                🔄 Remettre à 0
             </button>
         </div>
 
-        <!-- Navigation par onglets sur mobile -->
-        <div id="narrator-mobile-tabs" class="grid grid-cols-2 gap-2 lg:hidden">
-            <button type="button" id="tab-narrator-live" class="min-h-[46px] rounded-xl bg-yellow-400 text-slate-950 font-black text-xs sm:text-sm">
-                🎙️ Régie Live
-            </button>
-            <button type="button" id="tab-narrator-bank" class="min-h-[46px] rounded-xl bg-slate-900 border border-slate-800 text-slate-300 font-bold text-xs sm:text-sm">
-                📚 Questions (<span id="narrator-tab-qcount">17</span>)
-            </button>
-        </div>
-
-        <!-- Contenu principal Narrateur -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <!-- Colonne gauche : Pilotage du tour en direct -->
-            <section id="narrator-panel-live" class="lg:col-span-5 space-y-4">
-                <!-- Carte Tour Actuel -->
-                <div class="bg-slate-900 border-2 border-yellow-400/40 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
+            <!-- Colonne Régie Live -->
+            <section id="narrator-live-col" class="lg:col-span-5 space-y-4">
+                <div class="bg-slate-900 border-2 border-yellow-400/40 rounded-3xl p-4 sm:p-5 space-y-4">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-yellow-400">Tour en cours</span>
-                        <span id="narrator-dice-badge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">
-                            Dé : en attente
-                        </span>
+                        <span class="text-xs font-extrabold uppercase text-yellow-400">Joueur actif</span>
+                        <span id="n-dice-badge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Dé : en attente</span>
                     </div>
 
-                    <div id="narrator-active-player-card" class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <span id="narrator-ap-icon" class="w-10 h-10 rounded-xl bg-yellow-400 text-slate-950 flex items-center justify-center text-xl font-black">🪖</span>
+                            <span id="n-ap-icon" class="w-10 h-10 rounded-xl bg-yellow-400 text-slate-950 flex items-center justify-center text-xl font-black">🪖</span>
                             <div>
-                                <p id="narrator-ap-name" class="font-black text-white text-base">Joueur 1</p>
-                                <p id="narrator-ap-pos" class="text-xs text-slate-400">Case 0 / 24</p>
+                                <div id="n-ap-name" class="font-black text-white">Joueur 1</div>
+                                <div id="n-ap-pos" class="text-xs text-slate-400">Case 0 / 24</div>
                             </div>
                         </div>
-                        <span id="narrator-ap-status" class="px-2.5 py-1 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-extrabold">
-                            Doit lancer le dé
-                        </span>
+                        <span id="n-ap-state" class="px-2.5 py-1 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-extrabold">Doit lancer le dé</span>
                     </div>
 
-                    <!-- Question actuellement affichée aux joueurs -->
-                    <div id="narrator-current-q-box" class="hidden bg-slate-950 border border-sky-500/40 rounded-2xl p-3.5 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-extrabold uppercase text-sky-400">Question posée aux joueurs</span>
-                            <span id="narrator-cq-pts" class="text-xs font-black text-yellow-300">+1 pt</span>
-                        </div>
-                        <p id="narrator-cq-text" class="text-sm font-bold text-white"></p>
-                        <p id="narrator-cq-answer-key" class="text-xs font-extrabold text-emerald-400"></p>
-                        <div id="narrator-cq-player-result" class="text-xs font-bold pt-1 border-t border-slate-800 text-slate-300">
-                            ⏳ En attente de la réponse du joueur...
-                        </div>
+                    <!-- Question posée en direct -->
+                    <div id="n-active-q-box" class="hidden bg-slate-950 border border-sky-500/40 rounded-2xl p-3.5 space-y-2">
+                        <div class="text-[11px] font-extrabold uppercase text-sky-400">Question affichée aux joueurs</div>
+                        <p id="n-aq-text" class="text-sm font-bold text-white"></p>
+                        <p id="n-aq-correct" class="text-xs font-extrabold text-emerald-400"></p>
+                        <p id="n-aq-status" class="text-xs font-bold text-slate-300 pt-1 border-t border-slate-800"></p>
                     </div>
 
-                    <!-- Boutons d'action rapide -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <button type="button" id="btn-send-random-question" class="min-h-[54px] px-4 py-2.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm shadow-lg shadow-yellow-500/20 transition-all active:scale-95">
+                        <button type="button" onclick="Game.sendRandomQuestion()" class="min-h-[54px] px-4 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm">
                             🎯 Question aléatoire
                         </button>
-                        <button type="button" id="btn-next-turn" class="min-h-[54px] px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition-all active:scale-95">
+                        <button type="button" onclick="Game.nextTurn()" class="min-h-[54px] px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm">
                             ⏭️ Joueur suivant
                         </button>
                     </div>
                 </div>
 
-                <!-- Classement & Avancement des joueurs -->
-                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-3">
-                    <h3 class="text-sm font-black text-white">📊 Avancement des joueurs</h3>
-                    <div id="narrator-players-scoreboard" class="space-y-2"></div>
+                <!-- Classement -->
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2.5">
+                    <h3 class="text-sm font-black text-white">📊 Positions des joueurs</h3>
+                    <div id="n-scoreboard" class="space-y-2"></div>
                 </div>
             </section>
 
-            <!-- Colonne droite : Banque de questions & Éditeur CRUD + JSON -->
-            <section id="narrator-panel-bank" class="hidden lg:block lg:col-span-7 space-y-4">
-                <!-- Formulaire d'ajout / édition de question -->
-                <div id="admin-editor-box" class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-3">
+            <!-- Colonne Gestion des Questions -->
+            <section id="narrator-bank-col" class="lg:col-span-7 space-y-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
                     <div class="flex items-center justify-between">
-                        <h3 id="admin-editor-title" class="text-base font-black text-white">➕ Ajouter une question</h3>
-                        <button type="button" id="btn-cancel-edit-q" class="hidden px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">
-                            Annuler l'édition
-                        </button>
+                        <h3 id="form-q-title" class="text-base font-black text-white">➕ Ajouter / Modifier une question</h3>
+                        <button type="button" id="btn-cancel-q" onclick="QuestionsBank.cancelEdit()" class="hidden px-3 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">Annuler</button>
                     </div>
 
-                    <input type="hidden" id="edit-question-id" value="">
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <input type="text" id="q-category-input" placeholder="Catégorie (ex: Électricité, EPI...)" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white focus:outline-none focus:border-yellow-400">
-                        <select id="q-points-input" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white focus:outline-none focus:border-yellow-400">
-                            <option value="1">⭐ 1 point (Avance de +1 case)</option>
-                            <option value="2">⭐⭐ 2 points (Avance de +2 cases)</option>
+                    <input type="hidden" id="q-edit-id">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" id="q-cat" placeholder="Catégorie (ex: Électricité)" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
+                        <select id="q-pts" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
+                            <option value="1">⭐ 1 point (+1 case)</option>
+                            <option value="2">⭐⭐ 2 points (+2 cases)</option>
                         </select>
                     </div>
-
-                    <textarea id="q-text-input" rows="2" placeholder="Intitulé de la situation ou de la question..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-yellow-400"></textarea>
-
+                    <textarea id="q-text" rows="2" placeholder="Texte de la question..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white"></textarea>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input type="text" id="q-opt-0" placeholder="Réponse A (obligatoire)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
-                        <input type="text" id="q-opt-1" placeholder="Réponse B (obligatoire)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
-                        <input type="text" id="q-opt-2" placeholder="Réponse C (obligatoire)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
-                        <input type="text" id="q-opt-3" placeholder="Réponse D (optionnelle)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
+                        <input type="text" id="q-o0" placeholder="Réponse A (obligatoire)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
+                        <input type="text" id="q-o1" placeholder="Réponse B (obligatoire)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
+                        <input type="text" id="q-o2" placeholder="Réponse C (obligatoire)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
+                        <input type="text" id="q-o3" placeholder="Réponse D (optionnelle)" class="min-h-[42px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
                     </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <select id="q-correct-input" class="min-h-[44px] bg-slate-950 border border-emerald-500/50 rounded-xl px-3 text-sm text-emerald-300 font-bold">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select id="q-ans" class="min-h-[44px] bg-slate-950 border border-emerald-500/40 rounded-xl px-3 text-sm text-emerald-300 font-bold">
                             <option value="0">✅ Bonne réponse : A</option>
                             <option value="1">✅ Bonne réponse : B</option>
                             <option value="2">✅ Bonne réponse : C</option>
                             <option value="3">✅ Bonne réponse : D</option>
                         </select>
-                        <input type="text" id="q-explanation-input" placeholder="Explication pédagogique (optionnel)" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
+                        <input type="text" id="q-exp" placeholder="Explication (optionnel)" class="min-h-[44px] bg-slate-950 border border-slate-700 rounded-xl px-3 text-sm text-white">
                     </div>
-
-                    <button type="button" id="btn-save-question" class="w-full min-h-[48px] rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm shadow-lg transition-all active:scale-95">
+                    <button type="button" onclick="QuestionsBank.saveFromForm()" class="w-full min-h-[48px] rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-sm">
                         💾 Enregistrer la question
                     </button>
                 </div>
 
-                <!-- Outils JSON (Sauvegarder / Importer / Copier) -->
-                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-3">
+                <!-- Liste des questions -->
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm font-black text-white">📦 Sauvegarde & Import JSON</h3>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" id="btn-export-json" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">
-                                ⬇️ Télécharger (.json)
-                            </button>
-                            <label class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center cursor-pointer">
-                                ⬆️ Importer (.json)
-                                <input type="file" id="input-import-json" accept=".json,application/json" class="hidden">
-                            </label>
-                            <button type="button" id="btn-toggle-json-box" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">
-                                📋 Code JSON
-                            </button>
-                        </div>
+                        <h3 class="text-sm font-black text-white">📚 Banque de questions (<span id="q-count-label">17</span>)</h3>
+                        <button type="button" onclick="QuestionsBank.exportJSON()" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs">
+                            ⬇️ Exporter JSON
+                        </button>
                     </div>
-
-                    <div id="json-raw-panel" class="hidden space-y-2 pt-2 border-t border-slate-800">
-                        <textarea id="json-raw-textarea" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs font-mono text-emerald-300"></textarea>
-                        <div class="flex gap-2">
-                            <button type="button" id="btn-copy-json" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">
-                                📋 Copier
-                            </button>
-                            <button type="button" id="btn-apply-raw-json" class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">
-                                ✅ Appliquer ce JSON
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Liste des questions enregistrées -->
-                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-black text-white">📚 Banque de Questions (<span id="admin-list-count">17</span>)</h3>
-                    </div>
-                    <div id="admin-questions-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+                    <div id="questions-list-container" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
                 </div>
             </section>
         </div>
     </main>
 
-    <!-- Modale de Victoire -->
-    <div id="victory-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-900 border-2 border-yellow-400 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl pop-in">
-            <div class="text-6xl">🏆</div>
-            <span class="inline-block px-3 py-1 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-black uppercase">
-                Objectif Zéro Accident Atteint !
-            </span>
-            <h2 id="victory-winner-name" class="text-2xl sm:text-3xl font-black text-white">Champion</h2>
-            <p class="text-sm text-slate-300">
-                Félicitations ! Vous avez franchi la case 24 avec brio.
-            </p>
-            <button type="button" id="btn-close-victory" class="w-full min-h-[50px] rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-base">
-                Continuer
+    <!-- MODALE RÈGLES -->
+    <div id="modal-rules" class="hidden fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-sky-400/50 rounded-3xl max-w-lg w-full max-h-[85dvh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <h2 class="font-black text-white text-base">📖 Règles du Jeu</h2>
+                <button type="button" onclick="UI.closeRules()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-black text-slate-300">✖️ Fermer</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3 text-xs sm:text-sm text-slate-200">
+                <p class="p-3 rounded-2xl bg-emerald-950/60 border border-emerald-500/30">
+                    <strong class="text-emerald-300">🎯 Objectif :</strong> Atteindre le premier la <strong>case 24 (🏆 Zéro Accident)</strong>.
+                </p>
+                <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
+                    <p class="font-black text-yellow-300">🎲 Tour d'un joueur :</p>
+                    <p>1. À ton tour, clique sur <strong>Lancer le dé</strong>.</p>
+                    <p>2. Réponds à la question envoyée par le narrateur :</p>
+                    <p class="text-emerald-400 font-bold">✅ Bonne réponse : tu avances de +1 ou +2 cases.</p>
+                    <p class="text-red-400 font-bold">❌ Mauvaise réponse : tu restes sur ta case (+0).</p>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+                    <p class="font-black text-sky-300">🔑 Codes d'accès :</p>
+                    <p>• <strong>Code Joueur :</strong> <code class="text-emerald-400 font-black">0000</code></p>
+                    <p>• <strong>Code Narrateur / Admin :</strong> <code class="text-sky-400 font-black">1111</code></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE VICTOIRE -->
+    <div id="modal-victory" class="hidden fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-yellow-400 rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
+            <div class="text-5xl">🏆</div>
+            <h2 id="victory-name" class="text-2xl font-black text-white">Gagnant</h2>
+            <p class="text-sm text-slate-300">Objectif Zéro Accident atteint (Case 24) !</p>
+            <button type="button" onclick="document.getElementById('modal-victory').classList.add('hidden')" class="w-full min-h-[48px] rounded-2xl bg-yellow-400 text-slate-950 font-black">
+                Super !
             </button>
         </div>
     </div>
 
-    <!-- Modale des Règles du Jeu (Joueur & Narrateur) -->
-    <div id="rules-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5">
-        <div class="bg-slate-900 border-2 border-sky-400/50 rounded-3xl w-full max-w-2xl max-h-[88dvh] flex flex-col shadow-2xl pop-in overflow-hidden">
-            <!-- En-tête Modale Règles -->
-            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center text-lg">📖</span>
-                    <div>
-                        <h2 class="text-base sm:text-lg font-black text-white leading-tight">Règles du Jeu</h2>
-                        <p class="text-[11px] text-slate-400">Les Incollables – Sécurité au Travail</p>
-                    </div>
-                </div>
-                <button type="button" id="btn-close-rules-top" class="min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-xs">
-                    ✖️ Fermer
-                </button>
-            </div>
+    <div class="hazard-bar h-2 w-full shrink-0 mt-auto"></div>
 
-            <!-- Sélecteur Version Joueur / Version Narrateur -->
-            <div class="px-4 pt-3 shrink-0">
-                <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
-                    <button type="button" id="tab-rules-player" class="min-h-[42px] rounded-xl bg-emerald-500 text-slate-950 font-black text-xs sm:text-sm transition-all">
-                        🎲 Règles Joueur
-                    </button>
-                    <button type="button" id="tab-rules-narrator" class="min-h-[42px] rounded-xl text-slate-300 hover:text-white font-bold text-xs sm:text-sm transition-all">
-                        🎙️ Règles Narrateur
-                    </button>
-                </div>
-            </div>
+    <script>
+        // ==================== 1. DONNÉES & CONFIGURATION ====================
+        const PROJECT_ID = "les-incollables-de-la-securite";
+        const FIRESTORE_URL = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents/incollables_live";
+        const LS_QUESTIONS = "incollables_q_v3";
+        const LS_ROOM = "incollables_room_v3";
 
-            <!-- Contenu défilant des Règles -->
-            <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
-                <!-- VUE JOUEUR -->
-                <div id="rules-content-player" class="space-y-4">
-                    <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-2xl p-3.5">
-                        <p class="font-black text-emerald-300 text-sm mb-1">🎯 Ton Objectif</p>
-                        <p>Être le <strong>premier joueur (ou équipe)</strong> à traverser les <strong>24 étapes de prévention</strong> et atteindre la <strong>case 24 (🏆 Objectif Zéro Accident)</strong>.</p>
-                    </div>
+        const PION_STYLES = [
+            { icon: "🪖", bg: "bg-yellow-400 text-slate-950" },
+            { icon: "🧯", bg: "bg-red-500 text-white" },
+            { icon: "⚡", bg: "bg-sky-400 text-slate-950" },
+            { icon: "🧤", bg: "bg-emerald-400 text-slate-950" },
+            { icon: "🥽", bg: "bg-purple-400 text-slate-950" },
+            { icon: "🦺", bg: "bg-orange-400 text-slate-950" }
+        ];
 
-                    <div class="space-y-2.5">
-                        <h3 class="font-black text-white text-sm">🔄 Déroulement de ton tour (3 étapes)</h3>
-                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex gap-3">
-                            <span class="text-xl shrink-0">1️⃣</span>
-                            <div>
-                                <p class="font-black text-yellow-300">Lance ton dé 🎲</p>
-                                <p class="text-slate-300 mt-0.5">Quand l'écran affiche <em>« C'est votre tour ! »</em>, appuie sur <strong>Lancer mon dé</strong>. Ce n'est pas le chiffre du dé qui fait avancer ton pion, mais ta bonne réponse !</p>
-                            </div>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex gap-3">
-                            <span class="text-xl shrink-0">2️⃣</span>
-                            <div>
-                                <p class="font-black text-sky-300">Réponds à la mise en situation 🧠</p>
-                                <p class="text-slate-300 mt-0.5">Le narrateur envoie une situation de sécurité avec 3 ou 4 choix (A, B, C, D) sur ton écran :</p>
-                                <ul class="mt-1.5 space-y-1 text-xs">
-                                    <li class="text-emerald-400 font-bold">✅ Bonne réponse ⭐ : ton pion avance de +1 case</li>
-                                    <li class="text-emerald-300 font-bold">✅ Bonne réponse ⭐⭐ : ton pion avance de +2 cases</li>
-                                    <li class="text-red-400 font-bold">❌ Mauvaise réponse : tu ne recules pas (+0 case)</li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex gap-3">
-                            <span class="text-xl shrink-0">3️⃣</span>
-                            <div>
-                                <p class="font-black text-white">Retiens le réflexe sécurité 💡</p>
-                                <p class="text-slate-300 mt-0.5">La bonne réponse et son explication s'affichent immédiatement avant de passer au joueur suivant.</p>
-                            </div>
-                        </div>
-                    </div>
+        const BOARD_LABELS = [
+            "DÉPART", "EPI", "Élec", "Posture", "Chimie", "Allée",
+            "Incendie", "Outils", "Yeux", "Mains", "Signal", "Secours",
+            "MI-PARCOURS", "Câbles", "Haute T.", "Nettoyage", "Tenue", "Consigne",
+            "Habilité", "Vigilance", "Alerte", "Réflexe", "Prévention", "Dernier pas", "ZÉRO ACCIDENT"
+        ];
 
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
-                            <span class="block text-[10px] text-slate-400 uppercase font-bold">Code Joueur</span>
-                            <span class="text-sm font-black text-emerald-400">0000</span>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
-                            <span class="block text-[10px] text-slate-400 uppercase font-bold">Départ</span>
-                            <span class="text-sm font-black text-white">Case 0</span>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
-                            <span class="block text-[10px] text-slate-400 uppercase font-bold">Gain / Tour</span>
-                            <span class="text-sm font-black text-yellow-300">+1 ou +2</span>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center">
-                            <span class="block text-[10px] text-slate-400 uppercase font-bold">Victoire</span>
-                            <span class="text-sm font-black text-yellow-400">Case 24 🏆</span>
-                        </div>
-                    </div>
-                </div>
+        const DEFAULT_QUESTIONS = [
+            { id: "s1", category: "EPI & Hygiène", points: 2, text: "Votre collègue vous demande de vous dépêcher pour piquer des patients et vous dit que vous n'avez pas besoin de mettre vos gants. Que faites-vous ?", options: ["Vous l'écoutez pour gagner du temps et piquez sans gants.", "Vous refusez et mettez obligatoirement vos gants avant tout geste à risque.", "Vous mettez un seul gant."], correctIndex: 1, explanation: "Le port de gants à usage unique est obligatoire face au risque d'exposition au sang." },
+            { id: "s2", category: "Prévention Chutes", points: 1, text: "Vous remarquez une flaque d'huile qui fuit d'une machine sur l'allée principale de l'atelier. Que faites-vous ?", options: ["Coller un post-it sur la machine et repartir.", "Nettoyer immédiatement ou baliser la zone et le signaler.", "Attendre la fin de votre poste pour le mentionner."], correctIndex: 1, explanation: "Une flaque d'huile crée un risque immédiat de glissade : sécurisez et nettoyez." },
+            { id: "s3", category: "Gestes & Postures", points: 1, text: "Vous devez soulever une caisse lourde du sol vers une étagère plus haute. Quelle est la bonne posture ?", options: ["Courber le dos, garder les jambes tendues et soulever d'un coup sec.", "Demander à un collègue de vous la lancer sans prévenir.", "Plier les genoux, garder le dos droit et soulever avec les jambes."], correctIndex: 2, explanation: "Plier les genoux en gardant le dos droit protège la colonne vertébrale." },
+            { id: "s4", category: "Risque Chimique", points: 2, text: "Vous transvasez un produit chimique de nettoyage dans un plus petit flacon pulvérisateur. Que devez-vous faire ?", options: ["Le verser sans étiquette puisque vous savez ce que c'est.", "Étiqueter clairement le nouveau flacon avec le nom du produit et les dangers.", "Ranger le flacon dans le réfrigérateur de la salle de pause."], correctIndex: 1, explanation: "Tout flacon transvasé doit être ré-étiqueté pour éviter toute intoxication." },
+            { id: "s5", category: "Électricité & Outillage", points: 2, text: "Vous allez utiliser une perceuse électrique, mais le câble est entaillé et laisse voir des fils dénudés. Que faites-vous ?", options: ["Enrouler du ruban adhésif autour du fil.", "Consigner l'outil comme hors service et le signaler au responsable.", "La brancher prudemment sans toucher les fils."], correctIndex: 1, explanation: "Un câble dénudé expose à l'électrocution : retirez l'outil du service immédiatement." },
+            { id: "s6", category: "EPI & Yeux", points: 1, text: "Vous allez meuler une pièce métallique, mais vos lunettes de protection sont manquantes. Que faites-vous ?", options: ["Fermer les yeux pendant l'utilisation.", "Prendre des lunettes de soleil.", "Arrêter immédiatement le travail et aller chercher des lunettes de protection."], correctIndex: 2, explanation: "Les projections imposent le port immédiat de lunettes homologuées." },
+            { id: "e1", category: "Sécurité Électrique", points: 1, text: "Vous voyez un câble électrique endommagé sur le sol. Que devez-vous faire ?", options: ["Le toucher pour vérifier s'il fonctionne.", "Rester à distance et prévenir un responsable.", "L'ignorer."], correctIndex: 1, explanation: "Ne touchez jamais un câble endommagé ; alertez immédiatement." },
+            { id: "e2", category: "Secours Électrique", points: 2, text: "Votre collègue subit un choc électrique. Que devez-vous faire en premier ?", options: ["Le toucher directement pour l'aider.", "Appeler les secours et couper l'électricité si cela est sans danger.", "Lui verser de l'eau dessus."], correctIndex: 1, explanation: "Coupez l'alimentation en sécurité avant d'approcher la victime et appelez les secours." },
+            { id: "e3", category: "Équipement Défectueux", points: 1, text: "Une machine électrique est cassée. Pouvez-vous continuer à l'utiliser ?", options: ["Oui, en faisant attention.", "Non, arrêter de l'utiliser et signaler le problème.", "Oui, pendant 5 heures maximum."], correctIndex: 1, explanation: "Une machine défectueuse doit être immédiatement arrêtée." },
+            { id: "e4", category: "Sécurité Électrique", points: 1, text: "Vous voyez des fils électriques sans protection. Que devez-vous faire ?", options: ["Les toucher.", "Jouer avec.", "Rester à l'écart et avertir les autres."], correctIndex: 2, explanation: "Maintenez une distance de sécurité et prévenez vos collègues." },
+            { id: "e5", category: "Sécurité Électrique", points: 1, text: "Vos mains sont mouillées et vous devez utiliser un appareil électrique. Que faites-vous ?", options: ["L'utiliser rapidement.", "Vous sécher les mains d'abord.", "Demander à un ami de l'utiliser."], correctIndex: 1, explanation: "L'eau est conductrice : séchez-vous toujours les mains avant." },
+            { id: "e6", category: "EPI Électriques", points: 1, text: "Vous travaillez avec un équipement électrique. Que devez-vous porter ?", options: ["Les équipements de protection individuelle (EPI) appropriés.", "Aucun équipement spécial.", "Des vêtements ordinaires."], correctIndex: 0, explanation: "Portez toujours les EPI isolants adaptés." },
+            { id: "e7", category: "Signalisation", points: 1, text: "Vous voyez un panneau « Danger : Haute Tension ». Que devez-vous faire ?", options: ["Vous approcher.", "Toucher l'équipement.", "Rester à distance et respecter le panneau."], correctIndex: 2, explanation: "Respectez strictement les périmètres Haute Tension." },
+            { id: "e8", category: "Maintenance", points: 2, text: "Vous devez nettoyer une machine électrique. Que devez-vous faire en premier ?", options: ["La mettre en marche.", "La nettoyer allumée.", "La mettre hors tension (l'éteindre) et suivre la procédure."], correctIndex: 2, explanation: "Mettez toujours la machine hors tension avant le nettoyage." },
+            { id: "e9", category: "Tenue de Travail", points: 1, text: "Vous travaillez près d'équipements électriques. Que devez-vous éviter ?", options: ["Porter des vêtements amples près des équipements.", "Porter des chaussures de sécurité.", "Suivre les règles de sécurité."], correctIndex: 0, explanation: "Les vêtements amples peuvent être happés ou entrer en contact avec des pièces dangereuses." },
+            { id: "e10", category: "Consignes", points: 1, text: "Votre superviseur vous donne des consignes de sécurité. Que devez-vous faire ?", options: ["Ignorer les consignes.", "Les écouter attentivement et les appliquer.", "Faire ce que vous voulez."], correctIndex: 1, explanation: "Appliquez toujours les consignes de sécurité données." },
+            { id: "e11", category: "Habilitation", points: 2, text: "Vous devez réparer une machine électrique. Que devez-vous faire ?", options: ["La réparer seul sans aide.", "Faire appel à un électricien qualifié.", "Demander à un ami."], correctIndex: 1, explanation: "Seul un électricien qualifié et habilité peut réparer un équipement électrique." }
+        ];
 
-                <!-- VUE NARRATEUR -->
-                <div id="rules-content-narrator" class="hidden space-y-4">
-                    <div class="bg-yellow-400/10 border border-yellow-400/30 rounded-2xl p-3.5">
-                        <p class="font-black text-yellow-300 text-sm mb-1">🎙️ Rôle du Narrateur / Animateur</p>
-                        <p>Vous pilotez la partie en direct : création du salon (2 à 6 joueurs/équipes), envoi des cartes questions, débriefing des réponses et passage au tour suivant.</p>
-                    </div>
-
-                    <div class="space-y-2.5">
-                        <h3 class="font-black text-white text-sm">🛠️ Mise en place & Codes d'accès</h3>
-                        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1.5">
-                            <p>• <strong>Code Narrateur (<code class="text-sky-400 font-black">1111</code>) :</strong> Permet à un second animateur de rejoindre exactement la même régie depuis son propre appareil.</p>
-                            <p>• <strong>Code Joueur (<code class="text-emerald-400 font-black">0000</code>) :</strong> À communiquer aux participants pour qu'ils choisissent leur pion sans voir les réponses à l'avance.</p>
-                            <p>• <strong>Banque de questions :</strong> Toutes vos créations, modifications et imports <code class="text-yellow-300">.json</code> sont automatiquement synchronisés.</p>
-                        </div>
-                    </div>
-
-                    <div class="space-y-2">
-                        <h3 class="font-black text-white text-sm">⚡ Déroulement d'un tour en régie</h3>
-                        <ol class="list-decimal list-inside space-y-1.5 bg-slate-950 border border-slate-800 rounded-2xl p-3 text-slate-300">
-                            <li>Attendez que le joueur actif lance son dé (le badge passe au vert).</li>
-                            <li>Cliquez sur <strong class="text-yellow-300">🎯 Question aléatoire</strong> ou choisissez une carte précise (<strong class="text-emerald-300">🎯 Poser</strong>) dans l'onglet <em>Questions</em>.</li>
-                            <li>Le joueur répond sur son écran : son pion avance automatiquement de <strong>+1 ou +2 cases</strong> en cas de succès.</li>
-                            <li>Commentez l'explication avec le groupe puis cliquez sur <strong class="text-emerald-300">⏭️ Joueur suivant</strong>.</li>
-                        </ol>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pied Modale Règles -->
-            <div class="p-3.5 sm:p-4 border-t border-slate-800 bg-slate-950/60 shrink-0">
-                <button type="button" id="btn-close-rules-bottom" class="w-full min-h-[46px] rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm transition-all active:scale-95">
-                    👍 J'ai compris, retour au jeu !
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div class="hazard-stripe h-2 w-full shrink-0 mt-auto"></div>
-
-    <!-- Script Firebase & Logique du Jeu -->
-    <script type="module">
-        // Capture globale des erreurs pour diagnostic immédiat si besoin
-        window.addEventListener('error', (e) => {
-            console.error("Erreur JS détectée:", e.message);
-        });
-
-        // ==================== CONFIGURATION & ÉTAT GLOBAL ====================
-        const MY_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyAyEnI0QNwYl-1UAac_Hy5zXrmaMCWSztg",
-            authDomain: "les-incollables-de-la-securite.firebaseapp.com",
-            projectId: "les-incollables-de-la-securite",
-            storageBucket: "les-incollables-de-la-securite.firebasestorage.app",
-            messagingSenderId: "851881331443",
-            appId: "1:851881331443:web:9ec768b0e975529de18586",
-            measurementId: "G-QGP81W4023"
+        // ==================== 2. SYNCHRONISATION CLOUD & LOCAL ====================
+        const Cloud = {
+            async get(docName) {
+                try {
+                    const res = await fetch(FIRESTORE_URL + "/" + docName);
+                    if (!res.ok) return null;
+                    const data = await res.json();
+                    if (data && data.fields && data.fields.json && data.fields.json.stringValue) {
+                        return JSON.parse(data.fields.json.stringValue);
+                    }
+                } catch (e) {}
+                return null;
+            },
+            async set(docName, obj) {
+                try {
+                    const res = await fetch(FIRESTORE_URL + "/" + docName, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            fields: {
+                                json: { stringValue: JSON.stringify(obj) }
+                            }
+                        })
+                    });
+                    const badge = document.getElementById("sync-badge");
+                    if (badge) {
+                        badge.textContent = res.ok ? "🟢 Synchronisé en direct" : "🟡 Mode Local actif";
+                    }
+                } catch (e) {}
+            }
         };
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'incollables-securite-github';
-        const LOCAL_STORAGE_BANK_KEY = 'incollables_securite_questions_v1';
-        const LOCAL_STORAGE_ROOM_KEY = 'incollables_securite_live_room_v1';
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let cloudReady = false;
-        let localRoomPollTimer = null;
-        let firestoreMod = null;
-        let authMod = null;
-        function getBankDocRef() {
-            if (!db || !firestoreMod) return null;
-            return firestoreMod.doc(db, 'artifacts', appId, 'public', 'data', 'question_bank', 'main');
-        }
-
-        function getRoomDocRef() {
-            if (!db || !firestoreMod) return null;
-            return firestoreMod.doc(db, 'artifacts', appId, 'public', 'data', 'live_rooms', 'shared_room');
-        }
-
-        async function initFirebaseConnection() {
-            const badge = document.getElementById('connection-status-badge');
-            loadQuestionsFromLocalStorage();
-            renderAdminQuestionsList();
-            updateJSONTextareaPreview();
-            updateQuestionsCounters();
-
-            try {
-                let firebaseConfig = null;
-                if (MY_FIREBASE_CONFIG && typeof MY_FIREBASE_CONFIG === 'object') {
-                    firebaseConfig = MY_FIREBASE_CONFIG;
-                } else if (typeof __firebase_config !== 'undefined') {
-                    firebaseConfig = JSON.parse(__firebase_config);
-                }
-
-                if (!firebaseConfig) {
-                    if (badge) badge.textContent = "🟡 Mode Local actif";
-                    return;
-                }
-
-                // Import dynamique sécurisé : même si gstatic est bloqué, toute l'interface fonctionne déjà !
-                const [appMod, fAuthMod, fStoreMod] = await Promise.all([
-                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
-                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
-                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
-                ]);
-                authMod = fAuthMod;
-                firestoreMod = fStoreMod;
-
-                const app = appMod.initializeApp(firebaseConfig);
-                auth = authMod.getAuth(app);
-                db = firestoreMod.getFirestore(app);
-                cloudReady = true;
-                if (badge) badge.textContent = "🟢 Connecté au cloud";
-
-                // Tentative d'authentification non bloquante (timeout 2.5s)
-                try {
-                    const authPromise = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
-                        ? authMod.signInWithCustomToken(auth, __initial_auth_token)
-                        : authMod.signInAnonymously(auth);
-                    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 2500));
-                    const cred = await Promise.race([authPromise, timeoutPromise]);
-                    currentUser = cred.user;
-                } catch (authErr) {
-                    console.warn("Auth anonyme ignorée:", authErr?.code || authErr?.message);
-                }
-
-                // Chargement des questions sauvegardées dans Firestore
-                try {
-                    const bankRef = getBankDocRef();
-                    const bankSnap = await firestoreMod.getDoc(bankRef);
-                    if (bankSnap.exists() && Array.isArray(bankSnap.data().items) && bankSnap.data().items.length > 0) {
-                        questions = bankSnap.data().items;
-                        saveQuestionsToLocalStorage();
-                        renderAdminQuestionsList();
-                        updateJSONTextareaPreview();
-                        updateQuestionsCounters();
-                    } else {
-                        await firestoreMod.setDoc(bankRef, { items: questions, updatedAt: Date.now() });
-                    }
-                } catch (dbErr) {
-                    console.warn("Firestore en attente de règles mode test:", dbErr?.code || dbErr?.message);
-                    if (badge) badge.textContent = "🟠 Cloud (vérifiez règles Firestore)";
-                }
-            } catch (err) {
-                console.error("Erreur initialisation Firebase:", err);
-                if (badge) badge.textContent = "🟡 Mode Local actif";
-            }
-        }
-
-        function saveRoomToLocal(roomData) {
-            try {
-                localStorage.setItem(LOCAL_STORAGE_ROOM_KEY, JSON.stringify(roomData));
-            } catch (e) {
-                console.warn("Erreur écriture salon local:", e);
-            }
-        }
-
-        function loadRoomFromLocal() {
-            try {
-                const raw = localStorage.getItem(LOCAL_STORAGE_ROOM_KEY);
-                return raw ? JSON.parse(raw) : null;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        async function initFirebaseConnection() {
-            const badge = document.getElementById('connection-status-badge');
-            loadQuestionsFromLocalStorage();
-            renderAdminQuestionsList();
-            updateJSONTextareaPreview();
-            updateQuestionsCounters();
-
-            try {
-                let firebaseConfig = null;
-                if (MY_FIREBASE_CONFIG && typeof MY_FIREBASE_CONFIG === 'object') {
-                    firebaseConfig = MY_FIREBASE_CONFIG;
-                } else if (typeof __firebase_config !== 'undefined') {
-                    firebaseConfig = JSON.parse(__firebase_config);
-                }
-
-                if (!firebaseConfig) {
-                    badge.textContent = "🟡 Mode Local actif";
-                    return;
-                }
-
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-                cloudReady = true;
-                badge.textContent = "🟢 Connecté au cloud";
-
-                // Tentative d'authentification non bloquante (avec timeout de 3s)
-                try {
-                    const authPromise = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
-                        ? signInWithCustomToken(auth, __initial_auth_token)
-                        : signInAnonymously(auth);
-                    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000));
-                    const cred = await Promise.race([authPromise, timeoutPromise]);
-                    currentUser = cred.user;
-                } catch (authErr) {
-                    console.warn("Auth anonyme ignorée (accès Firestore direct):", authErr?.code || authErr?.message);
-                }
-
-                // Chargement des questions sauvegardées dans Firestore
-                try {
-                    const bankSnap = await getDoc(getBankDocRef());
-                    if (bankSnap.exists() && Array.isArray(bankSnap.data().items) && bankSnap.data().items.length > 0) {
-                        questions = bankSnap.data().items;
-                        saveQuestionsToLocalStorage();
-                        renderAdminQuestionsList();
-                        updateJSONTextareaPreview();
-                        updateQuestionsCounters();
-                    } else {
-                        await setDoc(getBankDocRef(), { items: questions, updatedAt: Date.now() });
-                    }
-                } catch (dbErr) {
-                    console.warn("Firestore en attente de règles mode test:", dbErr?.code || dbErr?.message);
-                    badge.textContent = "🟠 Cloud (vérifiez règles Firestore)";
-                }
-            } catch (err) {
-                console.error("Erreur initialisation Firebase:", err);
-                badge.textContent = "🟡 Mode Local actif";
-            }
-        }
-// ... existing code ... -->
-        async function persistQuestionsToCloud() {
-            saveQuestionsToLocalStorage();
-            renderAdminQuestionsList();
-            updateJSONTextareaPreview();
-            updateQuestionsCounters();
-
-            if (!db || !cloudReady || !firestoreMod) return;
-            try {
-                await firestoreMod.setDoc(getBankDocRef(), {
-                    items: questions,
-                    updatedAt: Date.now()
+        // ==================== 3. INTERFACE UTILISATEUR ====================
+        const UI = {
+            notify(text) {
+                const el = document.getElementById("banner-msg");
+                el.textContent = text;
+                el.classList.remove("hidden");
+                clearTimeout(this._t);
+                this._t = setTimeout(() => el.classList.add("hidden"), 3200);
+            },
+            showView(id) {
+                ["view-home", "view-player", "view-narrator"].forEach(v => {
+                    document.getElementById(v).classList.toggle("hidden", v !== id);
                 });
-            } catch (err) {
-                console.error("Erreur sauvegarde cloud:", err);
-            }
-        }
-// ... existing code ... -->
-        async function saveRoomState(updatedData) {
-            currentRoomData = { ...currentRoomData, ...updatedData, updatedAt: Date.now() };
-            saveRoomToLocal(currentRoomData);
-            if (currentRole === 'narrator') renderNarratorLive();
-            if (currentRole === 'player') renderPlayerLive();
+                document.getElementById("nav-home-btn").classList.toggle("hidden", id === "view-home");
+            },
+            goHome() {
+                Game.role = null;
+                this.showView("view-home");
+            },
+            selectHomeRole(role) {
+                const isPlayer = role === "player";
+                document.getElementById("home-box-player").classList.toggle("hidden", !isPlayer);
+                document.getElementById("home-box-narrator").classList.toggle("hidden", isPlayer);
+                document.getElementById("tab-btn-player").className = isPlayer
+                    ? "min-h-[58px] rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2"
+                    : "min-h-[58px] rounded-2xl bg-slate-900 border-2 border-slate-700 text-slate-200 font-black text-sm sm:text-base flex items-center justify-center gap-2";
+                document.getElementById("tab-btn-narrator").className = !isPlayer
+                    ? "min-h-[58px] rounded-2xl bg-yellow-400 text-slate-950 font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2"
+                    : "min-h-[58px] rounded-2xl bg-slate-900 border-2 border-slate-700 text-slate-200 font-black text-sm sm:text-base flex items-center justify-center gap-2";
+            },
+            addSetupPlayer(defaultName = "") {
+                const list = document.getElementById("setup-players-list");
+                const idx = list.children.length;
+                if (idx >= 6) return this.notify("Maximum 6 joueurs.");
+                const st = PION_STYLES[idx % PION_STYLES.length];
+                const div = document.createElement("div");
+                div.className = "flex items-center gap-2";
+                div.innerHTML = `
+                    <span class="w-10 h-10 rounded-xl ${st.bg} flex items-center justify-center text-lg font-black shrink-0">${st.icon}</span>
+                    <input type="text" value="${defaultName}" placeholder="Joueur ${idx + 1}" class="setup-p-input flex-1 min-h-[44px] bg-slate-900 border border-slate-700 rounded-xl px-3 text-sm font-bold text-white">
+                    ${idx >= 2 ? '<button type="button" onclick="this.parentElement.remove()" class="w-10 h-10 rounded-xl bg-slate-800 text-slate-400 font-bold">✖</button>' : ''}
+                `;
+                list.appendChild(div);
+            },
+            openQuestionBank() {
+                this.showView("view-narrator");
+                document.getElementById("narrator-top-bar").classList.add("hidden");
+                document.getElementById("narrator-live-col").classList.add("hidden");
+                document.getElementById("narrator-bank-col").classList.remove("hidden");
+                QuestionsBank.render();
+            },
+            openRules() { document.getElementById("modal-rules").classList.remove("hidden"); },
+            closeRules() { document.getElementById("modal-rules").classList.add("hidden"); }
+        };
 
-            if (db && cloudReady && firestoreMod) {
+        // ==================== 4. GESTION DES QUESTIONS ====================
+        const QuestionsBank = {
+            items: [...DEFAULT_QUESTIONS],
+            async init() {
                 try {
-                    await firestoreMod.setDoc(getRoomDocRef(), currentRoomData, { merge: true });
-                } catch (e) {
-                    console.warn("Synchronisation Firestore salon:", e?.message);
+                    const saved = localStorage.getItem(LS_QUESTIONS);
+                    if (saved) this.items = JSON.parse(saved);
+                } catch (e) {}
+                this.render();
+                const remote = await Cloud.get("questions");
+                if (remote && Array.isArray(remote.list) && remote.list.length > 0) {
+                    this.items = remote.list;
+                    localStorage.setItem(LS_QUESTIONS, JSON.stringify(this.items));
+                    this.render();
+                } else {
+                    await Cloud.set("questions", { list: this.items });
+                }
+            },
+            async persist() {
+                localStorage.setItem(LS_QUESTIONS, JSON.stringify(this.items));
+                this.render();
+                await Cloud.set("questions", { list: this.items });
+            },
+            render() {
+                document.getElementById("q-count-label").textContent = String(this.items.length);
+                const box = document.getElementById("questions-list-container");
+                const letters = ["A", "B", "C", "D"];
+                box.innerHTML = this.items.map((q, i) => `
+                    <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-black text-sky-300">#${i + 1} • ${q.category || "Sécurité"} (+${q.points} case)</span>
+                            <div class="flex gap-1.5">
+                                ${Game.room ? `<button type="button" onclick="Game.askSpecificQuestion('${q.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs">🎯 Poser</button>` : ""}
+                                <button type="button" onclick="QuestionsBank.edit('${q.id}')" class="px-2 py-1 rounded-lg bg-slate-800 text-yellow-300 text-xs font-bold">✏️</button>
+                                <button type="button" onclick="QuestionsBank.remove('${q.id}')" class="px-2 py-1 rounded-lg bg-slate-800 text-red-300 text-xs font-bold">🗑️</button>
+                            </div>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-white">${q.text}</p>
+                        <p class="text-xs font-bold text-emerald-400">✅ ${letters[q.correctIndex]} : ${q.options[q.correctIndex] || ""}</p>
+                    </div>
+                `).join("");
+            },
+            edit(id) {
+                const q = this.items.find(x => x.id === id);
+                if (!q) return;
+                document.getElementById("q-edit-id").value = q.id;
+                document.getElementById("q-cat").value = q.category || "";
+                document.getElementById("q-pts").value = String(q.points || 1);
+                document.getElementById("q-text").value = q.text || "";
+                document.getElementById("q-o0").value = q.options[0] || "";
+                document.getElementById("q-o1").value = q.options[1] || "";
+                document.getElementById("q-o2").value = q.options[2] || "";
+                document.getElementById("q-o3").value = q.options[3] || "";
+                document.getElementById("q-ans").value = String(q.correctIndex || 0);
+                document.getElementById("q-exp").value = q.explanation || "";
+                document.getElementById("btn-cancel-q").classList.remove("hidden");
+                document.getElementById("form-q-title").scrollIntoView({ behavior: "smooth" });
+            },
+            cancelEdit() {
+                ["q-edit-id", "q-cat", "q-text", "q-o0", "q-o1", "q-o2", "q-o3", "q-exp"].forEach(id => document.getElementById(id).value = "");
+                document.getElementById("q-pts").value = "1";
+                document.getElementById("q-ans").value = "0";
+                document.getElementById("btn-cancel-q").classList.add("hidden");
+            },
+            async saveFromForm() {
+                const text = document.getElementById("q-text").value.trim();
+                const o0 = document.getElementById("q-o0").value.trim();
+                const o1 = document.getElementById("q-o1").value.trim();
+                const o2 = document.getElementById("q-o2").value.trim();
+                const o3 = document.getElementById("q-o3").value.trim();
+                if (!text || !o0 || !o1 || !o2) return UI.notify("Remplissez la question et au moins A, B, C.");
+
+                const options = o3 ? [o0, o1, o2, o3] : [o0, o1, o2];
+                let ans = parseInt(document.getElementById("q-ans").value, 10) || 0;
+                if (ans >= options.length) ans = 0;
+
+                const editId = document.getElementById("q-edit-id").value;
+                const obj = {
+                    id: editId || ("q_" + Date.now()),
+                    category: document.getElementById("q-cat").value.trim() || "Sécurité",
+                    points: parseInt(document.getElementById("q-pts").value, 10) || 1,
+                    text, options, correctIndex: ans,
+                    explanation: document.getElementById("q-exp").value.trim()
+                };
+
+                if (editId) {
+                    this.items = this.items.map(q => q.id === editId ? obj : q);
+                    UI.notify("Question modifiée !");
+                } else {
+                    this.items.unshift(obj);
+                    UI.notify("Question ajoutée !");
+                }
+                this.cancelEdit();
+                await this.persist();
+            },
+            async remove(id) {
+                this.items = this.items.filter(q => q.id !== id);
+                await this.persist();
+                UI.notify("Question supprimée.");
+            },
+            exportJSON() {
+                const blob = new Blob([JSON.stringify(this.items, null, 2)], { type: "application/json" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = "questions_incollables.json";
+                a.click();
+            }
+        };
+
+        // ==================== 5. MOTEUR DU JEU MULTIJOUEUR ====================
+        const Game = {
+            role: null,
+            playerId: null,
+            room: null,
+            pollId: null,
+
+            async syncSave(patch) {
+                this.room = Object.assign({}, this.room, patch, { updatedAt: Date.now() });
+                localStorage.setItem(LS_ROOM, JSON.stringify(this.room));
+                this.render();
+                await Cloud.set("room", this.room);
+            },
+
+            startSyncLoop() {
+                if (this.pollId) clearInterval(this.pollId);
+                this.pollId = setInterval(async () => {
+                    try {
+                        const localRaw = localStorage.getItem(LS_ROOM);
+                        if (localRaw) {
+                            const loc = JSON.parse(localRaw);
+                            if (loc && (!this.room || loc.updatedAt > this.room.updatedAt)) {
+                                this.room = loc;
+                                this.render();
+                            }
+                        }
+                    } catch (e) {}
+
+                    const rem = await Cloud.get("room");
+                    if (rem && (!this.room || rem.updatedAt > this.room.updatedAt)) {
+                        this.room = rem;
+                        localStorage.setItem(LS_ROOM, JSON.stringify(rem));
+                        this.render();
+                    }
+                }, 1500);
+            },
+
+            async createGame() {
+                const inputs = Array.from(document.querySelectorAll(".setup-p-input"));
+                const players = inputs.map((el, i) => ({
+                    id: "p" + (i + 1),
+                    name: el.value.trim() || ("Joueur " + (i + 1)),
+                    pos: 0,
+                    style: i % PION_STYLES.length
+                }));
+                if (players.length < 2) return UI.notify("Il faut au moins 2 joueurs.");
+
+                this.role = "narrator";
+                document.getElementById("narrator-top-bar").classList.remove("hidden");
+                document.getElementById("narrator-live-col").classList.remove("hidden");
+                document.getElementById("narrator-bank-col").classList.remove("hidden");
+                UI.showView("view-narrator");
+
+                await this.syncSave({
+                    players,
+                    turnIndex: 0,
+                    diceRoll: null,
+                    diceDone: false,
+                    question: null,
+                    answered: false,
+                    answerResult: null,
+                    winner: null
+                });
+                QuestionsBank.render();
+                this.startSyncLoop();
+                UI.notify("Partie lancée ! Vos joueurs peuvent entrer avec 0000.");
+            },
+
+            async joinAsNarrator() {
+                const code = document.getElementById("input-narrator-code").value.trim();
+                if (code !== "1111") return UI.notify("Code Narrateur incorrect (1111).");
+
+                let r = await Cloud.get("room");
+                if (!r) {
+                    try { r = JSON.parse(localStorage.getItem(LS_ROOM)); } catch (e) {}
+                }
+                if (!r || !r.players) return UI.notify("Aucune partie active. Créez-en une juste au-dessus !");
+
+                this.room = r;
+                this.role = "narrator";
+                document.getElementById("narrator-top-bar").classList.remove("hidden");
+                document.getElementById("narrator-live-col").classList.remove("hidden");
+                document.getElementById("narrator-bank-col").classList.remove("hidden");
+                UI.showView("view-narrator");
+                QuestionsBank.render();
+                this.render();
+                this.startSyncLoop();
+            },
+
+            async findPlayersList() {
+                const code = document.getElementById("input-player-code").value.trim();
+                if (code !== "0000") return UI.notify("Code Joueur incorrect (0000).");
+
+                let r = await Cloud.get("room");
+                if (!r) {
+                    try { r = JSON.parse(localStorage.getItem(LS_ROOM)); } catch (e) {}
+                }
+                if (!r || !r.players) return UI.notify("Aucune partie ouverte. Demandez au Narrateur de lancer la partie !");
+
+                this.room = r;
+                const box = document.getElementById("player-pick-area");
+                const list = document.getElementById("player-pick-buttons");
+                list.innerHTML = r.players.map(p => {
+                    const st = PION_STYLES[p.style % PION_STYLES.length];
+                    return `
+                        <button type="button" onclick="Game.enterAsPlayer('${p.id}')" class="min-h-[54px] p-3 rounded-2xl bg-slate-950 border-2 border-slate-700 hover:border-emerald-400 flex items-center gap-3 text-left">
+                            <span class="w-10 h-10 rounded-xl ${st.bg} flex items-center justify-center text-xl font-black">${st.icon}</span>
+                            <div>
+                                <div class="font-black text-white text-sm">${p.name}</div>
+                                <div class="text-xs text-slate-400">Case ${p.pos} / 24</div>
+                            </div>
+                        </button>
+                    `;
+                }).join("");
+                box.classList.remove("hidden");
+            },
+
+            enterAsPlayer(pid) {
+                this.role = "player";
+                this.playerId = pid;
+                UI.showView("view-player");
+                this.render();
+                this.startSyncLoop();
+            },
+
+            rollDice() {
+                if (!this.room) return;
+                const box = document.getElementById("p-dice-display");
+                box.classList.add("dice-anim");
+                const val = Math.floor(Math.random() * 6) + 1;
+                setTimeout(async () => {
+                    box.classList.remove("dice-anim");
+                    box.textContent = String(val);
+                    await this.syncSave({ diceRoll: val, diceDone: true });
+                }, 500);
+            },
+
+            async sendRandomQuestion() {
+                if (!QuestionsBank.items.length) return UI.notify("Ajoutez des questions d'abord.");
+                const q = QuestionsBank.items[Math.floor(Math.random() * QuestionsBank.items.length)];
+                await this.syncSave({ question: q, answered: false, answerResult: null });
+                UI.notify("Question envoyée !");
+            },
+
+            async askSpecificQuestion(qid) {
+                const q = QuestionsBank.items.find(x => x.id === qid);
+                if (!q) return;
+                await this.syncSave({ question: q, answered: false, answerResult: null });
+                UI.notify("Question envoyée !");
+            },
+
+            async submitAnswer(idx) {
+                if (!this.room || !this.room.question || this.room.answered) return;
+                const q = this.room.question;
+                const ok = idx === q.correctIndex;
+                const gain = ok ? (Number(q.points) || 1) : 0;
+
+                const updatedPlayers = this.room.players.map((p, i) => {
+                    if (i !== this.room.turnIndex) return p;
+                    return Object.assign({}, p, { pos: Math.min(24, (p.pos || 0) + gain) });
+                });
+                const ap = updatedPlayers[this.room.turnIndex];
+                const winner = ap && ap.pos >= 24 ? ap.name : this.room.winner;
+
+                await this.syncSave({
+                    players: updatedPlayers,
+                    answered: true,
+                    answerResult: { chosen: idx, ok, gain },
+                    winner
+                });
+            },
+
+            async nextTurn() {
+                if (!this.room) return;
+                const next = (this.room.turnIndex + 1) % this.room.players.length;
+                await this.syncSave({
+                    turnIndex: next,
+                    diceRoll: null,
+                    diceDone: false,
+                    question: null,
+                    answered: false,
+                    answerResult: null
+                });
+            },
+
+            async resetPositions() {
+                if (!this.room) return;
+                const resetP = this.room.players.map(p => Object.assign({}, p, { pos: 0 }));
+                await this.syncSave({
+                    players: resetP,
+                    turnIndex: 0,
+                    diceRoll: null,
+                    diceDone: false,
+                    question: null,
+                    answered: false,
+                    answerResult: null,
+                    winner: null
+                });
+                UI.notify("Pions remis à 0 !");
+            },
+
+            render() {
+                if (!this.room) return;
+                const ap = this.room.players[this.room.turnIndex] || this.room.players[0];
+
+                if (this.room.winner) {
+                    const m = document.getElementById("modal-victory");
+                    if (m.classList.contains("hidden")) {
+                        document.getElementById("victory-name").textContent = this.room.winner;
+                        m.classList.remove("hidden");
+                    }
+                }
+
+                // RENDU NARRATEUR
+                if (this.role === "narrator") {
+                    const st = PION_STYLES[ap.style % PION_STYLES.length];
+                    const iconEl = document.getElementById("n-ap-icon");
+                    iconEl.className = `w-10 h-10 rounded-xl ${st.bg} flex items-center justify-center text-xl font-black`;
+                    iconEl.textContent = st.icon;
+                    document.getElementById("n-ap-name").textContent = ap.name;
+                    document.getElementById("n-ap-pos").textContent = `Case ${ap.pos} / 24`;
+
+                    document.getElementById("n-dice-badge").textContent = this.room.diceDone ? `🎲 Dé : ${this.room.diceRoll}` : "Dé : en attente";
+                    document.getElementById("n-ap-state").textContent = this.room.diceDone ? "Prêt pour question" : "Doit lancer le dé";
+
+                    const qBox = document.getElementById("n-active-q-box");
+                    if (this.room.question) {
+                        const q = this.room.question;
+                        const letters = ["A", "B", "C", "D"];
+                        qBox.classList.remove("hidden");
+                        document.getElementById("n-aq-text").textContent = q.text;
+                        document.getElementById("n-aq-correct").textContent = `✅ Réponse : ${letters[q.correctIndex]} — ${q.options[q.correctIndex]}`;
+                        document.getElementById("n-aq-status").textContent = this.room.answered
+                            ? (this.room.answerResult.ok ? `🎉 ${ap.name} a réussi (+${this.room.answerResult.gain} case) !` : `❌ ${ap.name} s'est trompé (+0 case).`)
+                            : `⏳ En attente de ${ap.name}...`;
+                    } else {
+                        qBox.classList.add("hidden");
+                    }
+
+                    document.getElementById("n-scoreboard").innerHTML = this.room.players.map((p, idx) => {
+                        const ps = PION_STYLES[p.style % PION_STYLES.length];
+                        return `
+                            <div class="p-2.5 rounded-2xl border ${idx === this.room.turnIndex ? 'bg-slate-800 border-yellow-400' : 'bg-slate-950 border-slate-800'} flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-8 h-8 rounded-lg ${ps.bg} flex items-center justify-center text-sm font-black">${ps.icon}</span>
+                                    <span class="text-xs sm:text-sm font-black text-white">${p.name}</span>
+                                </div>
+                                <span class="text-xs font-black text-yellow-300">Case ${p.pos} / 24</span>
+                            </div>
+                        `;
+                    }).join("");
+                }
+
+                // RENDU JOUEUR
+                if (this.role === "player") {
+                    const me = this.room.players.find(p => p.id === this.playerId) || this.room.players[0];
+                    const st = PION_STYLES[me.style % PION_STYLES.length];
+                    const isMyTurn = ap.id === me.id;
+
+                    const av = document.getElementById("p-avatar");
+                    av.className = `w-11 h-11 rounded-2xl ${st.bg} flex items-center justify-center text-2xl font-black`;
+                    av.textContent = st.icon;
+                    document.getElementById("p-name").textContent = me.name;
+                    document.getElementById("p-case").textContent = `Case ${me.pos} / 24`;
+                    document.getElementById("p-turn-label").textContent = isMyTurn ? "🔥 C'est ton tour !" : `Tour de ${ap.name}`;
+
+                    const zDice = document.getElementById("p-zone-dice");
+                    const zQ = document.getElementById("p-zone-question");
+                    const zWait = document.getElementById("p-zone-wait");
+
+                    if (this.room.question) {
+                        zDice.classList.add("hidden");
+                        zWait.classList.add("hidden");
+                        zQ.classList.remove("hidden");
+
+                        const q = this.room.question;
+                        document.getElementById("pq-cat").textContent = q.category || "Sécurité";
+                        document.getElementById("pq-pts").textContent = `+${q.points} case`;
+                        document.getElementById("pq-title").textContent = q.text;
+
+                        const letters = ["A", "B", "C", "D"];
+                        document.getElementById("pq-choices").innerHTML = q.options.map((opt, idx) => {
+                            let cls = "bg-slate-950 border-slate-700 text-white";
+                            if (this.room.answered) {
+                                if (idx === q.correctIndex) cls = "bg-emerald-950 border-emerald-400 text-emerald-200";
+                                else if (idx === this.room.answerResult.chosen) cls = "bg-red-950 border-red-400 text-red-200";
+                            }
+                            const canClick = isMyTurn && !this.room.answered;
+                            return `
+                                <button type="button" ${canClick ? `onclick="Game.submitAnswer(${idx})"` : "disabled"} class="w-full min-h-[52px] p-3 rounded-2xl border-2 text-left font-bold text-xs sm:text-sm flex items-center gap-3 ${cls}">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-800 text-yellow-300 font-black flex items-center justify-center shrink-0">${letters[idx]}</span>
+                                    <span>${opt}</span>
+                                </button>
+                            `;
+                        }).join("");
+
+                        const resEl = document.getElementById("pq-result");
+                        if (this.room.answered && this.room.answerResult) {
+                            resEl.classList.remove("hidden");
+                            resEl.className = this.room.answerResult.ok
+                                ? "p-3.5 rounded-2xl border bg-emerald-950 border-emerald-500 text-emerald-200 text-xs sm:text-sm"
+                                : "p-3.5 rounded-2xl border bg-red-950 border-red-500 text-red-200 text-xs sm:text-sm";
+                            resEl.innerHTML = `<strong>${this.room.answerResult.ok ? "✅ Bravo ! +" + this.room.answerResult.gain + " case" : "❌ Mauvaise réponse (+0)"}</strong><br>${q.explanation || ""}`;
+                        } else {
+                            resEl.classList.add("hidden");
+                        }
+                    } else if (isMyTurn && !this.room.diceDone) {
+                        zQ.classList.add("hidden");
+                        zWait.classList.add("hidden");
+                        zDice.classList.remove("hidden");
+                    } else {
+                        zDice.classList.add("hidden");
+                        zQ.classList.add("hidden");
+                        zWait.classList.remove("hidden");
+                        document.getElementById("p-wait-text").textContent = isMyTurn ? "Dé lancé ! Le narrateur prépare la question..." : `En attente de ${ap.name}...`;
+                        const note = document.getElementById("p-dice-note");
+                        if (isMyTurn && this.room.diceDone) {
+                            note.textContent = `🎲 Résultat du dé : ${this.room.diceRoll}`;
+                            note.classList.remove("hidden");
+                        } else {
+                            note.classList.add("hidden");
+                        }
+                    }
+
+                    // Plateau
+                    document.getElementById("board-legend").innerHTML = this.room.players.map(p => {
+                        const ps = PION_STYLES[p.style % PION_STYLES.length];
+                        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-black ${ps.bg}">${ps.icon} ${p.name} (${p.pos})</span>`;
+                    }).join("");
+
+                    document.getElementById("board-grid").innerHTML = BOARD_LABELS.map((lbl, num) => {
+                        const here = this.room.players.filter(p => (p.pos || 0) === num);
+                        const tokens = here.map(p => {
+                            const ps = PION_STYLES[p.style % PION_STYLES.length];
+                            return `<span class="w-6 h-6 rounded-lg ${ps.bg} inline-flex items-center justify-center text-xs font-black">${ps.icon}</span>`;
+                        }).join("");
+                        return `
+                            <div class="rounded-2xl border ${num === 24 ? 'bg-yellow-400/15 border-yellow-400' : 'bg-slate-950 border-slate-800'} p-2 min-h-[64px] flex flex-col justify-between">
+                                <div class="text-[11px] font-black ${num === 24 ? 'text-yellow-300' : 'text-slate-400'}">${num === 24 ? '24 🏆' : num}</div>
+                                <div class="text-[10px] font-bold text-slate-300 truncate">${lbl}</div>
+                                <div class="flex flex-wrap gap-1 mt-1 min-h-[24px]">${tokens}</div>
+                            </div>
+                        `;
+                    }).join("");
                 }
             }
-        }
+        };
 
-        function listenToRoomLive() {
-            if (roomUnsubscribe) {
-                roomUnsubscribe();
-                roomUnsubscribe = null;
-            }
-            if (localRoomPollTimer) {
-                clearInterval(localRoomPollTimer);
-                localRoomPollTimer = null;
-            }
-
-            localRoomPollTimer = setInterval(() => {
-                const local = loadRoomFromLocal();
-                if (local && (!currentRoomData || (local.updatedAt || 0) > (currentRoomData.updatedAt || 0))) {
-                    currentRoomData = local;
-                    if (currentRole === 'narrator') renderNarratorLive();
-                    if (currentRole === 'player') renderPlayerLive();
-                }
-            }, 1000);
-
-            if (!db || !cloudReady || !firestoreMod) return;
-            roomUnsubscribe = firestoreMod.onSnapshot(getRoomDocRef(), (snap) => {
-                if (!snap.exists()) return;
-                currentRoomData = snap.data();
-                saveRoomToLocal(currentRoomData);
-                if (currentRole === 'narrator') renderNarratorLive();
-                if (currentRole === 'player') renderPlayerLive();
-            }, (err) => {
-                console.warn("Écoute Firestore interrompue:", err?.message);
-            });
-        }
-// ... existing code ... -->
+        // ==================== 6. DÉMARRAGE IMMÉDIAT ====================
+        UI.addSetupPlayer("Équipe Casque");
+        UI.addSetupPlayer("Équipe Incendie");
+        UI.addSetupPlayer("Équipe Élec");
+        QuestionsBank.init();
+    </script>
+</body>
+</html>
