@@ -634,15 +634,12 @@
 
     <!-- Script Firebase & Logique du Jeu -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        // Capture globale des erreurs pour diagnostic immédiat si besoin
+        window.addEventListener('error', (e) => {
+            console.error("Erreur JS détectée:", e.message);
+        });
 
         // ==================== CONFIGURATION & ÉTAT GLOBAL ====================
-        // 📌 POUR HÉBERGER SUR GITHUB PAGES (MULTIJOUEUR EN LIGNE) :
-        // 1. Créez un projet gratuit sur https://console.firebase.google.com/
-        // 2. Activez "Firestore Database" (en mode test) et "Authentication -> Anonyme"
-        // 3. Remplacez null ci-dessous par votre objet firebaseConfig copié depuis Firebase :
         const MY_FIREBASE_CONFIG = {
             apiKey: "AIzaSyAyEnI0QNwYl-1UAac_Hy5zXrmaMCWSztg",
             authDomain: "les-incollables-de-la-securite.firebaseapp.com",
@@ -661,12 +658,85 @@
         let currentUser = null;
         let cloudReady = false;
         let localRoomPollTimer = null;
-// ... existing code ... -->
-        function saveQuestionsToLocalStorage() {
+        let firestoreMod = null;
+        let authMod = null;
+        function getBankDocRef() {
+            if (!db || !firestoreMod) return null;
+            return firestoreMod.doc(db, 'artifacts', appId, 'public', 'data', 'question_bank', 'main');
+        }
+
+        function getRoomDocRef() {
+            if (!db || !firestoreMod) return null;
+            return firestoreMod.doc(db, 'artifacts', appId, 'public', 'data', 'live_rooms', 'shared_room');
+        }
+
+        async function initFirebaseConnection() {
+            const badge = document.getElementById('connection-status-badge');
+            loadQuestionsFromLocalStorage();
+            renderAdminQuestionsList();
+            updateJSONTextareaPreview();
+            updateQuestionsCounters();
+
             try {
-                localStorage.setItem(LOCAL_STORAGE_BANK_KEY, JSON.stringify(questions));
-            } catch (e) {
-                console.warn("Écriture localStorage ignorée:", e);
+                let firebaseConfig = null;
+                if (MY_FIREBASE_CONFIG && typeof MY_FIREBASE_CONFIG === 'object') {
+                    firebaseConfig = MY_FIREBASE_CONFIG;
+                } else if (typeof __firebase_config !== 'undefined') {
+                    firebaseConfig = JSON.parse(__firebase_config);
+                }
+
+                if (!firebaseConfig) {
+                    if (badge) badge.textContent = "🟡 Mode Local actif";
+                    return;
+                }
+
+                // Import dynamique sécurisé : même si gstatic est bloqué, toute l'interface fonctionne déjà !
+                const [appMod, fAuthMod, fStoreMod] = await Promise.all([
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+                    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+                ]);
+                authMod = fAuthMod;
+                firestoreMod = fStoreMod;
+
+                const app = appMod.initializeApp(firebaseConfig);
+                auth = authMod.getAuth(app);
+                db = firestoreMod.getFirestore(app);
+                cloudReady = true;
+                if (badge) badge.textContent = "🟢 Connecté au cloud";
+
+                // Tentative d'authentification non bloquante (timeout 2.5s)
+                try {
+                    const authPromise = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+                        ? authMod.signInWithCustomToken(auth, __initial_auth_token)
+                        : authMod.signInAnonymously(auth);
+                    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 2500));
+                    const cred = await Promise.race([authPromise, timeoutPromise]);
+                    currentUser = cred.user;
+                } catch (authErr) {
+                    console.warn("Auth anonyme ignorée:", authErr?.code || authErr?.message);
+                }
+
+                // Chargement des questions sauvegardées dans Firestore
+                try {
+                    const bankRef = getBankDocRef();
+                    const bankSnap = await firestoreMod.getDoc(bankRef);
+                    if (bankSnap.exists() && Array.isArray(bankSnap.data().items) && bankSnap.data().items.length > 0) {
+                        questions = bankSnap.data().items;
+                        saveQuestionsToLocalStorage();
+                        renderAdminQuestionsList();
+                        updateJSONTextareaPreview();
+                        updateQuestionsCounters();
+                    } else {
+                        await firestoreMod.setDoc(bankRef, { items: questions, updatedAt: Date.now() });
+                    }
+                } catch (dbErr) {
+                    console.warn("Firestore en attente de règles mode test:", dbErr?.code || dbErr?.message);
+                    if (badge) badge.textContent = "🟠 Cloud (vérifiez règles Firestore)";
+                }
+            } catch (err) {
+                console.error("Erreur initialisation Firebase:", err);
+                if (badge) badge.textContent = "🟡 Mode Local actif";
             }
         }
 
@@ -753,9 +823,9 @@
             updateJSONTextareaPreview();
             updateQuestionsCounters();
 
-            if (!db || !cloudReady) return;
+            if (!db || !cloudReady || !firestoreMod) return;
             try {
-                await setDoc(getBankDocRef(), {
+                await firestoreMod.setDoc(getBankDocRef(), {
                     items: questions,
                     updatedAt: Date.now()
                 });
@@ -770,9 +840,9 @@
             if (currentRole === 'narrator') renderNarratorLive();
             if (currentRole === 'player') renderPlayerLive();
 
-            if (db && cloudReady) {
+            if (db && cloudReady && firestoreMod) {
                 try {
-                    await setDoc(getRoomDocRef(), currentRoomData, { merge: true });
+                    await firestoreMod.setDoc(getRoomDocRef(), currentRoomData, { merge: true });
                 } catch (e) {
                     console.warn("Synchronisation Firestore salon:", e?.message);
                 }
@@ -789,7 +859,6 @@
                 localRoomPollTimer = null;
             }
 
-            // Écoute locale de secours
             localRoomPollTimer = setInterval(() => {
                 const local = loadRoomFromLocal();
                 if (local && (!currentRoomData || (local.updatedAt || 0) > (currentRoomData.updatedAt || 0))) {
@@ -799,8 +868,8 @@
                 }
             }, 1000);
 
-            if (!db || !cloudReady) return;
-            roomUnsubscribe = onSnapshot(getRoomDocRef(), (snap) => {
+            if (!db || !cloudReady || !firestoreMod) return;
+            roomUnsubscribe = firestoreMod.onSnapshot(getRoomDocRef(), (snap) => {
                 if (!snap.exists()) return;
                 currentRoomData = snap.data();
                 saveRoomToLocal(currentRoomData);
