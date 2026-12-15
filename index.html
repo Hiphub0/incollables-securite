@@ -289,9 +289,14 @@
                 <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-black text-white">📚 Question Bank (<span id="q-count-label">17</span>)</h3>
-                        <button type="button" onclick="QuestionsBank.exportJSON()" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs">
-                            ⬇️ Export JSON
-                        </button>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="QuestionsBank.resetToEnglish()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-black text-xs">
+                                🔄 Reset EN
+                            </button>
+                            <button type="button" onclick="QuestionsBank.exportJSON()" class="px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-black text-xs">
+                                ⬇️ Export JSON
+                            </button>
+                        </div>
                     </div>
                     <div id="questions-list-container" class="space-y-2 max-h-[460px] overflow-y-auto"></div>
                 </div>
@@ -345,8 +350,8 @@
         // ==================== 1. DONNÉES & CONFIGURATION ====================
         const PROJECT_ID = "les-incollables-de-la-securite";
         const FIRESTORE_URL = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents/incollables_live";
-        const LS_QUESTIONS = "incollables_q_v4_en";
-        const LS_ROOM = "incollables_room_v4_en";
+        const LS_QUESTIONS = "incollables_q_v5_english_only";
+        const LS_ROOM = "incollables_room_v5_english";
 
         const PION_STYLES = [
             { icon: "🪖", bg: "bg-yellow-400 text-slate-950" },
@@ -480,19 +485,24 @@
                     if (saved) this.items = JSON.parse(saved);
                 } catch (e) {}
                 this.render();
-                const remote = await Cloud.get("questions");
+                const remote = await Cloud.get("questions_en");
                 if (remote && Array.isArray(remote.list) && remote.list.length > 0) {
                     this.items = remote.list;
                     localStorage.setItem(LS_QUESTIONS, JSON.stringify(this.items));
                     this.render();
                 } else {
-                    await Cloud.set("questions", { list: this.items });
+                    await Cloud.set("questions_en", { list: this.items });
                 }
+            },
+            async resetToEnglish() {
+                this.items = [...DEFAULT_QUESTIONS];
+                await this.persist();
+                UI.notify("17 English questions restored!");
             },
             async persist() {
                 localStorage.setItem(LS_QUESTIONS, JSON.stringify(this.items));
                 this.render();
-                await Cloud.set("questions", { list: this.items });
+                await Cloud.set("questions_en", { list: this.items });
             },
             render() {
                 document.getElementById("q-count-label").textContent = String(this.items.length);
